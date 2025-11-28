@@ -64,15 +64,14 @@ def get_user(sheet, user):
     # Если удалось найти
     return row, sheet[0][row]
 
-
 # Функция, которая получает статистику по сессии
 def get_common_info(sheet, row):
-    return {
-        "Статус": "Хвост закрыт! ✨✨✨" if sheet[4][row] == '+' else "Хвост висит! ✍️✍️✍️",
-        "Осталось отработок": sheet[5][row],
-        "Прогресс по хвосту": f"{round(float(sheet[6][row]) * 100)}%",
-        "Дата последней сдачи отработки": datetime.datetime.strptime(sheet[9][row], "%m/%d/%Y").strftime("%d.%m.%Y")
-    }
+    result = {}
+    for i in range(3, sheet.shape[1]):
+        if sheet[i][0] == '':
+            break
+        result[sheet[i][0]] = sheet[i][row]
+    return result
 
 # Когда встретим эти слова в таблице, надо будет выписать то, что под ними
 keywords = ["Зачёт", "РНО", "Перезачёт", "РНО по перезачёту", "Листок", "Доп. отработка"]
@@ -93,12 +92,12 @@ waiting_response_list = set()
 
 # Меню действий пользователя:
 # Кнопка для получения подробных данных о хвосте
-full_info_button = types.KeyboardButton('Подробная информация о хвосте')
+# full_info_button = types.KeyboardButton('Подробная информация о хвосте')
 # Кнопка для получения краткой статистики
 stats_button = types.KeyboardButton('Краткая статистика по всем сессиям')
 # Само меню выбора
 main_keyboard = types.ReplyKeyboardMarkup()
-main_keyboard.add(full_info_button)
+# main_keyboard.add(full_info_button)
 main_keyboard.add(stats_button)
 
 
@@ -138,15 +137,9 @@ def get_main_info(sheet, row):
 # Функция, которая отправляет краткую статистику
 @bot.message_handler(func=lambda m: m.text=="Краткая статистика по всем сессиям")
 def get_stats(m):
-    # Получаем все листы таблицы
-    sheets = get_list_of_sheets()
-    total_text = ""
-    for _, title, sheet in sheets:
-        # На каждом листе находим пользователя
-        row, name = get_user(sheet, m.from_user)
-        # К тексту ответного сообщения добавляем информацию об этой сессии
-        total_text += f"\n\n\n{title}:\n\n" + "\n".join([f"{x[0]}:\n{x[1]}" for x in get_common_info(sheet, row).items()])
-    # Отправляем сообщение
+    sheet = get_list_of_sheets()[0][2]
+    row, name = get_user(sheet, m.from_user)
+    total_text = "\n\n".join([f"{x[0]}:\n{x[1]}" for x in get_common_info(sheet, row).items()])
     bot.send_message(m.from_user.id, text=total_text, reply_markup=main_keyboard)
 
 
